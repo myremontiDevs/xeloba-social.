@@ -1,67 +1,77 @@
 {
-  "posts": [
-    {
-      "id": 0,
-      "date": "2026-11-26",
-      "note": "manual launch post (offer system)",
-      "facebook_post_id": "210126072182800_122276711888168273",
-      "media": "posts/2026-11-26-xeloba-offer.jpg"
-    },
-    {
-      "id": "extra-black-friday",
-      "date": "2026-11-26",
-      "note": "Black Friday VIP sale (-60%), owner request",
-      "facebook_post_id": "210126072182800_122276754314168273",
-      "media": "posts/2026-11-26-black-friday.jpg",
-      "format": "photo"
-    },
-    {
-      "id": "extra-black-friday-last-day",
-      "date": "2026-11-30",
-      "note": "Black Friday last-day reminder, scheduled on Facebook for 10:00 Tbilisi (photo id 122276754728168273)",
-      "media": "posts/2026-11-30-black-friday-last-day.jpg",
-      "format": "photo"
-    },
-    {
-      "id": 1,
-      "date": "2026-11-26",
-      "facebook_post_id": null,
-      "facebook_photo_id": "122276803568168273",
-      "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z); post id not returned by list_scheduled_posts",
-      "media": "posts/2026-11-26-1.jpg",
-      "format": "photo"
-    },
-    {
-      "id": "extra-chanchika-offers-reel",
-      "date": "2026-11-28",
-      "note": "Chanchika offer-system video (v3) from owner, published as Reel; owner plans $3/day ad on it",
-      "facebook_post_id": "210126072182800_122277030752168273",
-      "facebook_video_id": "2088196185233957",
-      "media": "posts/2026-11-28-chanchika-offers.mp4",
-      "format": "reel",
-      "instagram_media_id": "18111011477198383",
-      "youtube_video_id": "3oRKBnpifbs",
-      "youtube_note": "uploaded via YouTube Studio in browser (API was rate-limited); compressed copy 3.3MB"
-    },
-    {
-      "id": 31,
-      "date": "2026-11-29",
-      "facebook_post_id": null,
-      "facebook_photo_id": "122277180050168273",
-      "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z); post id not returned by list_scheduled_posts",
-      "instagram_media_id": "18135043499497270",
-      "media": "posts/2026-11-29-31.jpg",
-      "format": "photo"
-    },
-    {
-      "id": 32,
-      "date": "2026-11-30",
-      "facebook_post_id": null,
-      "facebook_photo_id": "122277292808168273",
-      "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z)",
-      "instagram_media_id": "18105465395433332",
-      "media": "posts/2026-11-30-32.jpg",
-      "format": "photo"
-    }
-  ]
+ "posts": [
+  {
+   "id": 0,
+   "date": "2026-11-26",
+   "note": "manual launch post (offer system)",
+   "facebook_post_id": "210126072182800_122276711888168273",
+   "media": "posts/2026-11-26-xeloba-offer.jpg"
+  },
+  {
+   "id": "extra-black-friday",
+   "date": "2026-11-26",
+   "note": "Black Friday VIP sale (-60%), owner request",
+   "facebook_post_id": "210126072182800_122276754314168273",
+   "media": "posts/2026-11-26-black-friday.jpg",
+   "format": "photo"
+  },
+  {
+   "id": "extra-black-friday-last-day",
+   "date": "2026-11-30",
+   "note": "Black Friday last-day reminder, scheduled on Facebook for 10:00 Tbilisi (photo id 122276754728168273)",
+   "media": "posts/2026-11-30-black-friday-last-day.jpg",
+   "format": "photo"
+  },
+  {
+   "id": 1,
+   "date": "2026-11-26",
+   "facebook_post_id": null,
+   "facebook_photo_id": "122276803568168273",
+   "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z); post id not returned by list_scheduled_posts",
+   "media": "posts/2026-11-26-1.jpg",
+   "format": "photo"
+  },
+  {
+   "id": "extra-chanchika-offers-reel",
+   "date": "2026-11-28",
+   "note": "Chanchika offer-system video (v3) from owner, published as Reel; owner plans $3/day ad on it",
+   "facebook_post_id": "210126072182800_122277030752168273",
+   "facebook_video_id": "2088196185233957",
+   "media": "posts/2026-11-28-chanchika-offers.mp4",
+   "format": "reel",
+   "instagram_media_id": "18111011477198383",
+   "youtube_video_id": "3oRKBnpifbs",
+   "youtube_note": "uploaded via YouTube Studio in browser (API was rate-limited); compressed copy 3.3MB"
+  },
+  {
+   "id": 31,
+   "date": "2026-11-29",
+   "facebook_post_id": null,
+   "facebook_photo_id": "122277180050168273",
+   "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z); post id not returned by list_scheduled_posts",
+   "instagram_media_id": "18135043499497270",
+   "media": "posts/2026-11-29-31.jpg",
+   "format": "photo"
+  },
+  {
+   "id": 32,
+   "date": "2026-11-30",
+   "facebook_post_id": null,
+   "facebook_photo_id": "122277292808168273",
+   "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z)",
+   "instagram_media_id": "18105465395433332",
+   "media": "posts/2026-11-30-32.jpg",
+   "format": "photo"
+  },
+  {
+   "id": 2,
+   "date": "2026-12-01",
+   "facebook_post_id": "210126072182800_122277420992168273",
+   "facebook_video_id": "1942847326692861",
+   "note": "Reel published on Facebook ~17:30 Tbilisi (Reels cannot be scheduled)",
+   "instagram_media_id": "18420500590095621",
+   "media": "posts/2026-12-01-2.mp4",
+   "format": "reel"
+  }
+ ]
 }
