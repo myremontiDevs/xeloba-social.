@@ -134,6 +134,16 @@
    "instagram_media_id": "18102922079531342",
    "media": "posts/2026-12-05-4.jpg",
    "format": "photo"
+  },
+  {
+   "id": 35,
+   "date": "2026-12-06",
+   "facebook_post_id": null,
+   "facebook_photo_id": "122277983870168273",
+   "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z)",
+   "instagram_media_id": "18113391050352225",
+   "media": "posts/2026-12-06-35.jpg",
+   "format": "photo"
   }
  ]
 }
