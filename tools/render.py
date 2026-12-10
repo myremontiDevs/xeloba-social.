@@ -78,6 +78,8 @@ def brand(d, x, y, size=40):
     d.text((x + d.textlength("xeloba", font=f), y), ".ge", font=f, fill=ORANGE)
 
 def bullet(d, style, i, x, y, a=1.0, r=34):
+    if style == "none":
+        return
     d.ellipse([x, y, x + 2 * r, y + 2 * r], fill=blend(ORANGE, a))
     if style == "number":
         s = str(i + 1); f = font(r * 1.2)
@@ -138,14 +140,15 @@ def render_photo(spec, out_path):
             d.rounded_rectangle([70, ry, W - right_pad, ry + row_h - 18], radius=24, fill=CARD)
             r = min(30, (row_h - 18) // 2 - 10)
             bullet(d, style, i, 95, ry + (row_h - 18) / 2 - r, r=r)
-            tl = wrap(d, it, font(fs), W - right_pad - 190)
+            tx = 110 if style == "none" else 95 + 2 * r + 30
+            tl = wrap(d, it, font(fs), W - right_pad - (tx - 70) - 30)
             if len(tl) > 2:
-                fs2 = fs - 6; tl = wrap(d, it, font(fs2), W - right_pad - 190)[:2]
+                fs2 = fs - 6; tl = wrap(d, it, font(fs2), W - right_pad - (tx - 70) - 30)[:2]
             else:
                 fs2 = fs
             th = len(tl) * fs2 * 1.2
             for j, t in enumerate(tl):
-                d.text((95 + 2 * r + 30, ry + (row_h - 18 - th) / 2 + j * fs2 * 1.2), t, font=font(fs2), fill=WHITE)
+                d.text((tx, ry + (row_h - 18 - th) / 2 + j * fs2 * 1.2), t, font=font(fs2), fill=WHITE)
 
     # CTA
     cta = spec.get("cta") or "xeloba.ge"
