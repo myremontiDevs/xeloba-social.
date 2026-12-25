@@ -325,6 +325,16 @@
    "facebook_post_id": null,
    "instagram_media_id": "18036180824688914",
    "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z)"
+  },
+  {
+   "id": 48,
+   "date": "2026-12-25",
+   "format": "photo",
+   "media": "posts/2026-12-25-48.jpg",
+   "facebook_photo_id": "122280675290168273",
+   "facebook_post_id": null,
+   "instagram_media_id": "18124599250766587",
+   "note": "scheduled on Facebook for 19:30 Tbilisi (15:30Z)"
   }
  ]
 }
