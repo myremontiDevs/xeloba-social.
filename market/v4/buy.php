@@ -99,7 +99,7 @@ if ( ! class_exists( 'XM_Buy' ) ) {
 			$code = 'W-' . substr( $code ? $code : wp_generate_password( 5, false ), 0, 5 );
 			$feri = mb_substr( sanitize_text_field( wp_unslash( $_POST['c'] ?? '' ) ), 0, 40 );
 			$qty  = max( 1, min( 50, absint( $_POST['q'] ?? 1 ) ) );
-			$src  = array( 'product' => 'პროდუქტის გვერდი', 'card' => 'კატალოგის ბარათი', 'room' => '3D აბაზანა', 'home' => 'მთავარი გვერდი', 'post' => 'სტატია' );
+			$src  = array( 'product' => 'პროდუქტის გვერდი', 'card' => 'კატალოგის ბარათი', 'room' => '3D აბაზანა', 'home' => 'მთავარი გვერდი', 'calc' => 'კალკულატორი', 'post' => 'სტატია' );
 			$from = $src[ $_POST['s'] ?? '' ] ?? 'საიტი';
 			$sum  = (float) $p->get_price();
 			$is   = $p->is_in_stock() && $p->is_purchasable();

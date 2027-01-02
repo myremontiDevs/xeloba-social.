@@ -21,6 +21,7 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			add_action( 'kadence_before_footer', array( __CLASS__, 'band' ) );
 			add_action( 'kadence_before_footer', array( __CLASS__, 'shop_more' ) );
 			add_action( 'kadence_before_footer', array( __CLASS__, 'foot' ), 90 );
+			add_action( 'wp_footer', array( __CLASS__, 'calc' ), 5 );
 			add_action( 'woocommerce_after_shop_loop', array( __CLASS__, 'term_text' ), 60 );
 			add_filter( 'theme_mod_footer_html_content', function ( $v ) { return is_string( $v ) ? preg_replace( '/(©\s*)20\d\d/u', '${1}' . wp_date( 'Y' ), $v ) : $v; } );
 			add_filter( 'theme_mod_header_button_label', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'მოგვწერეთ' : 'შედი მარკეტში' ); } );
@@ -29,8 +30,8 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			add_filter( 'theme_mod_mobile_button_label', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'მოგვწერეთ' : 'შედი მარკეტში' ); } );
 			add_filter( 'theme_mod_mobile_button_link', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'https://wa.me/' . XM_Market::WA : home_url( '/market/' ) ); } );
 			add_filter( 'theme_mod_mobile_button_target', function ( $v ) { return XM_Site::craft() ? $v : XM_Site::store(); } );
-			foreach ( array( 'hero', 'products', 'guides', 'faq' ) as $s ) {
-				add_shortcode( 'xh_' . $s, array( __CLASS__, $s ) );
+			foreach ( array( 'hero', 'products', 'guides', 'faq', 'price' ) as $s ) {
+				add_shortcode( 'xh_' . $s, array( __CLASS__, 'price' === $s ? 'sc_price' : $s ) );
 			}
 			add_filter( 'rank_math/json_ld', array( __CLASS__, 'ld' ), 99, 2 );
 			foreach ( array( 'woocommerce_update_product', 'woocommerce_product_set_stock', 'woocommerce_variation_set_stock' ) as $h ) {
@@ -145,7 +146,7 @@ if ( ! class_exists( 'XM_Site' ) ) {
 		}
 
 		/* ჯერ ყიდვის გზამკვლევები, მერე ბოლო სტატიები */
-		public static $first = array( 'rogor-avirchiot-xelsabanis-shemrevi', 'onkanis-shecvla', 'abazanis-dizaini', 'onkani-wvetavs', 'kutxis-ventili' );
+		public static $first = array( 'rogor-avirchiot-xelsabanis-shemrevi', 'onkanis-shecvla-fasi', 'abazanis-dizaini', 'onkanis-shecvla', 'onkanis-kartriji', 'onkani-wvetavs', 'kutxis-ventili' );
 		public static function posts( $n ) {
 			$a = get_posts( array( 'post_name__in' => self::$first, 'orderby' => 'post_name__in', 'numberposts' => $n, 'post_status' => 'publish' ) );
 			if ( count( $a ) < $n ) {
@@ -297,6 +298,41 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			return $c . $b;
 		}
 
+		/* [xh_price id="500"]: მარკეტის მიმდინარე ფასი სტატიის ტექსტში */
+		public static function sc_price( $a ) {
+			foreach ( self::items() as $x ) {
+				if ( (int) $x['id'] === (int) ( $a['id'] ?? 0 ) && (float) $x['p']->get_price() > 0 ) {
+					return esc_html( $x['pr'] );
+				}
+			}
+			return 'ნახეთ მარკეტში';
+		}
+
+		/* კალკულატორი: შედეგის ქვეშ მარკეტის პროდუქცია */
+		const CALC = 346;
+		public static function calc() {
+			if ( ! is_page( self::CALC ) || ! self::ok() ) {
+				return;
+			}
+			$o = '';
+			foreach ( self::items() as $x ) {
+				if ( XM_Market::stock( $x['p'] ) < 1 || (float) $x['p']->get_price() <= 0 ) {
+					continue;
+				}
+				$u  = esc_url( $x['u'] );
+				$o .= '<li><a class="xh-im" href="' . $u . '" tabindex="-1" aria-hidden="true">' . $x['p']->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ) . '</a><div><a href="' . $u . '">' . esc_html( $x['n'] ) . '</a><b>' . esc_html( self::price( $x ) ) . '</b></div>' . ( class_exists( 'XM_Buy' ) ? XM_Buy::btn( $x['p'], 'calc', 'ყიდვა', 'xm-buy-h' ) : '<a class="xh-btn" href="' . $u . '">ნახვა</a>' ) . '</li>';
+			}
+			if ( ! $o ) {
+				return;
+			}
+			echo '<aside id="xh-calc" hidden aria-label="ხელობა მარკეტი"><h3>აბაზანასაც განაახლებთ?</h3><p>ეს მოდელები მარაგშია, იხდით მიღებისას.</p><ul>' . $o . '</ul><a class="xh-all" href="' . esc_url( home_url( '/market/' ) ) . '">მთელი მარკეტი</a></aside>'; // phpcs:ignore
+			?>
+<script>(function(){var a=document.getElementById('xh-calc'),r=document.getElementById('xbRes2'),s=document.getElementById('xbCat2');if(!a||!r)return;r.after(a);
+function f(){if(!r.classList.contains('on'))return;var t=s&&s.selectedOptions[0]?s.selectedOptions[0].textContent:'';a.querySelector('h3').textContent=/სანტექნიკ/.test(t)?'ონკანს ცვლით? აირჩიეთ აქვე':/კაფელ/.test(t)?'აბაზანის კაფელს აგებთ? ონკანიც აქვეა':'აბაზანასაც განაახლებთ?';a.hidden=false}
+new MutationObserver(f).observe(r,{attributes:true,childList:true,subtree:true});f()})();</script>
+			<?php
+		}
+
 		/* მარკეტის ბლოკი ქვედა ნაწილის წინ: ყველგან, გარდა მაღაზიისა და მთავარი გვერდისა */
 		public static function band() {
 			if ( ! self::ok() || self::woo() || is_front_page() ) {
@@ -352,7 +388,8 @@ if ( ! class_exists( 'XM_Site' ) ) {
 @media(max-width:600px){html body.archive ul.products.products,html body ul.products.products:has(li.product:only-child){grid-template-columns:minmax(0,1fr)!important}}
 .single-post .entry-header.post-title:before{content:"✦ რჩევები"!important}
 @media(max-width:1000px){.xh-hero-t{flex-direction:column;align-items:flex-start}.xh-grid,.xh-gg{grid-template-columns:repeat(2,minmax(0,1fr))}.xh-craft{grid-template-columns:1fr}}
-@media(max-width:760px){.xh-in{width:calc(100% - 36px)}.xh-nav .xh-in{gap:12px}.xh-hero{padding:26px 0 0}.xh-hero .xh-in{width:100%}.xh-hero-t{padding:0 18px;margin-bottom:20px}.xh-cta{width:100%}.xh-cta .xh-btn{flex:1}.xh-sub{font-size:16px}.xh-stage{aspect-ratio:15/16;border-radius:0;box-shadow:none}.xh-hs{left:var(--mx);top:var(--my)}.xh-hs em{display:none}.xh-hs b{margin:0}.xh-hs span{font-size:14px;padding:7px 10px;left:15px}.xh-sec{padding:44px 0}.xh-h{flex-direction:column;gap:8px;margin-bottom:20px}.xh-trust{grid-template-columns:1fr}.xh-inline{grid-template-columns:84px 1fr;gap:14px;padding:12px}.xh-inline span{display:none}.xh-ib{grid-column:1/-1;grid-template-columns:auto 1fr;width:100%;align-items:center}.xh-ib .xh-btn{width:100%}}
+#xh-calc{margin:18px 0 0;padding:20px;border:1px solid var(--xl);border-radius:14px;background:#fff}#xh-calc[hidden]{display:none}#xh-calc h3{margin:0!important;font-size:19px!important;line-height:1.35!important;font-weight:800;color:var(--xi)!important;text-align:left!important}#xh-calc p{margin:4px 0 12px!important;color:var(--xm);font-size:15px;line-height:1.5}#xh-calc ul{list-style:none;margin:0!important;padding:0!important}#xh-calc li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;margin:0;border-top:1px solid var(--xl)}#xh-calc .xh-im{border-radius:10px;overflow:hidden;display:block;line-height:0}#xh-calc .xh-im img{width:72px;height:72px;object-fit:cover;border-radius:0;margin:0}#xh-calc li div a{display:block;color:var(--xi)!important;font-weight:700;font-size:16px;line-height:1.35;text-decoration:none}#xh-calc li div a:hover{text-decoration:underline}#xh-calc li b{display:block;margin-top:4px;font-size:18px;line-height:1.2;color:var(--xi)}#xh-calc .xm-buy{width:auto;min-height:46px;padding:10px 16px}#xh-calc .xh-all{display:inline-block;padding-top:12px;border-top:0;color:#1e4080!important;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:760px){.xh-in{width:calc(100% - 36px)}.xh-nav .xh-in{gap:12px}.xh-hero{padding:26px 0 0}.xh-hero .xh-in{width:100%}.xh-hero-t{padding:0 18px;margin-bottom:20px}.xh-cta{width:100%}.xh-cta .xh-btn{flex:1}.xh-sub{font-size:16px}.xh-stage{aspect-ratio:15/16;border-radius:0;box-shadow:none}.xh-hs{left:var(--mx);top:var(--my)}.xh-hs em{display:none}.xh-hs b{margin:0}.xh-hs span{font-size:14px;padding:7px 10px;left:15px}.xh-sec{padding:44px 0}.xh-h{flex-direction:column;gap:8px;margin-bottom:20px}.xh-trust{grid-template-columns:1fr}.xh-inline{grid-template-columns:84px 1fr;gap:14px;padding:12px}.xh-inline span{display:none}.xh-ib{grid-column:1/-1;grid-template-columns:auto 1fr;width:100%;align-items:center}.xh-ib .xh-btn{width:100%}#xh-calc{padding:16px 14px}#xh-calc li{grid-template-columns:56px minmax(0,1fr) auto;gap:10px}#xh-calc .xh-im img{width:56px;height:56px}#xh-calc .xm-buy{padding:10px 12px}}
 @media(max-width:900px){.xh-foot nav{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.xh-foot nav{grid-template-columns:1fr;gap:24px}.xh-foot a{padding:9px 0}.xh-grid,.xh-gg{grid-template-columns:1fr}.xh-g a{display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center}.xh-g img{margin:0!important;aspect-ratio:1.2}.xh-g h3{font-size:16px!important}}
 CSS;
