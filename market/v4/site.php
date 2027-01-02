@@ -19,9 +19,11 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			add_action( 'wp_head', array( __CLASS__, 'css' ), 98 );
 			add_filter( 'the_content', array( __CLASS__, 'inline' ), 30 );
 			add_action( 'kadence_before_footer', array( __CLASS__, 'band' ) );
-			add_filter( 'theme_mod_header_button_label', function ( $v ) { return XM_Site::craft() ? $v : 'შედი მარკეტში'; } );
-			add_filter( 'theme_mod_header_button_link', function ( $v ) { return XM_Site::craft() ? $v : home_url( '/market/' ); } );
-			add_filter( 'theme_mod_header_button_target', function ( $v ) { return XM_Site::craft() ? $v : false; } );
+			add_action( 'kadence_before_footer', array( __CLASS__, 'shop_more' ) );
+			add_action( 'woocommerce_after_shop_loop', array( __CLASS__, 'term_text' ), 60 );
+			add_filter( 'theme_mod_header_button_label', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'მოგვწერეთ' : 'შედი მარკეტში' ); } );
+			add_filter( 'theme_mod_header_button_link', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'https://wa.me/' . XM_Market::WA : home_url( '/market/' ) ); } );
+			add_filter( 'theme_mod_header_button_target', function ( $v ) { return XM_Site::craft() ? $v : XM_Site::store(); } );
 			foreach ( array( 'hero', 'products', 'guides', 'faq' ) as $s ) {
 				add_shortcode( 'xh_' . $s, array( __CLASS__, $s ) );
 			}
@@ -39,6 +41,13 @@ if ( ! class_exists( 'XM_Site' ) ) {
 		}
 		public static function woo() {
 			return XM_Market::on();
+		}
+		public static function store() {
+			return ! is_admin() && did_action( 'wp' ) && self::ok() && self::woo();
+		}
+		/* მარკეტის, კატეგორიის ან პროდუქტის გვერდი (კალათის და შეკვეთის გარეშე) */
+		public static function shelf() {
+			return self::ok() && ( is_shop() || is_product_taxonomy() || is_product() );
 		}
 		public static function purge() {
 			if ( function_exists( 'wp_cache_post_change' ) ) {
@@ -130,14 +139,37 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			return '<section class="xh-sec" id="xh-list"><div class="xh-in"><div class="xh-h"><h2>რა იყიდება ახლა</h2><a href="' . esc_url( home_url( '/market/' ) ) . '">მთელი მარკეტი</a></div><div class="xh-grid">' . self::cards( 'home' ) . '</div><ul class="xh-trust"><li><b>გადახდა მიღებისას</b> ჯერ ნახავთ, მერე იხდით</li><li><b>მარაგი ჩანს</b> ყველა ფერზე, ზუსტი რაოდენობით</li><li><b>კითხვა გაქვთ?</b> WhatsApp-ში გიპასუხებთ</li></ul></div></section>';
 		}
 
-		public static function guides() {
-			$p = get_posts( array( 'numberposts' => 6, 'post_status' => 'publish' ) );
+		/* ჯერ ყიდვის გზამკვლევები, მერე ბოლო სტატიები */
+		public static $first = array( 'rogor-avirchiot-xelsabanis-shemrevi', 'onkanis-shecvla', 'abazanis-dizaini', 'onkani-wvetavs', 'kutxis-ventili' );
+		public static function posts( $n ) {
+			$a = get_posts( array( 'post_name__in' => self::$first, 'orderby' => 'post_name__in', 'numberposts' => $n, 'post_status' => 'publish' ) );
+			if ( count( $a ) < $n ) {
+				$a = array_merge( $a, get_posts( array( 'numberposts' => $n - count( $a ), 'post_status' => 'publish', 'exclude' => wp_list_pluck( $a, 'ID' ) ) ) );
+			}
+			return $a;
+		}
+		public static function guides( $n = 6 ) {
+			$n = is_numeric( $n ) ? (int) $n : 6;
 			$o = '';
-			foreach ( $p as $i => $x ) {
+			foreach ( self::posts( $n ) as $x ) {
 				$o .= '<article class="xh-g"><a href="' . esc_url( get_permalink( $x ) ) . '">' . get_the_post_thumbnail( $x, 'medium_large', array( 'loading' => 'lazy', 'alt' => '' ) ) . '<h3>' . esc_html( get_the_title( $x ) ) . '</h3></a></article>';
 			}
 			$b = get_option( 'page_for_posts' );
 			return '<section class="xh-sec xh-alt"><div class="xh-in"><div class="xh-h"><h2>რჩევები, სანამ იყიდით და დააყენებთ</h2><a href="' . esc_url( get_permalink( $b ) ) . '">ყველა სტატია</a></div><div class="xh-gg">' . $o . '</div></div></section>';
+		}
+		public static function shop_more() {
+			if ( self::shelf() ) {
+				echo self::guides( 3 ); // phpcs:ignore
+			}
+		}
+		/* კატეგორიის აღწერა პროდუქტების ქვემოთ */
+		public static function term_text() {
+			if ( is_product_taxonomy() && ! is_paged() ) {
+				$t = get_queried_object();
+				if ( $t && ! empty( $t->description ) ) {
+					echo '<section class="xh-term"><h2>' . esc_html( $t->name ) . ': რა უნდა იცოდეთ</h2>' . wp_kses_post( wpautop( $t->description ) ) . '</section>';
+				}
+			}
 		}
 
 		public static function qa() {
@@ -167,19 +199,44 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			return '<section class="xh-sec"><div class="xh-in xh-nar"><h2>ხშირი კითხვები</h2><div class="xh-faq">' . $o . '</div></div></section>';
 		}
 		public static function ld( $d, $j ) {
-			if ( ! is_front_page() || ! self::ok() ) {
+			if ( ! self::ok() || ! is_array( $d ) ) {
 				return $d;
 			}
-			$m = array();
-			foreach ( self::qa() as $q ) {
-				$m[] = array( '@type' => 'Question', 'name' => $q[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $q[1] ) );
+			if ( is_product() ) {
+				$p = wc_get_product( get_queried_object_id() );
+				foreach ( $d as $k => $e ) {
+					if ( $p && is_array( $e ) && isset( $e['@type'] ) && 'Product' === $e['@type'] ) {
+						$m = $p->get_attribute( 'მასალა' );
+						if ( $m ) {
+							$d[ $k ]['material'] = $m;
+						}
+						if ( isset( $e['offers']['@type'] ) ) {
+							$d[ $k ]['offers']['itemCondition'] = 'https://schema.org/NewCondition';
+						}
+					}
+				}
+				return $d;
 			}
-			$d['xhFaq'] = array( '@type' => 'FAQPage', '@id' => home_url( '/' ) . '#faq', 'mainEntity' => $m );
+			if ( is_front_page() ) {
+				$m = array();
+				foreach ( self::qa() as $q ) {
+					$m[] = array( '@type' => 'Question', 'name' => $q[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $q[1] ) );
+				}
+				$d['xhFaq'] = array( '@type' => 'FAQPage', '@id' => home_url( '/' ) . '#faq', 'mainEntity' => $m );
+			} elseif ( ! is_shop() && ! is_product_category() ) {
+				return $d;
+			}
 			$l = array();
-			foreach ( self::items() as $i => $x ) {
-				$l[] = array( '@type' => 'ListItem', 'position' => $i + 1, 'url' => $x['u'], 'name' => $x['n'] );
+			foreach ( self::items() as $x ) {
+				if ( is_product_category() && ! has_term( get_queried_object_id(), 'product_cat', $x['id'] ) ) {
+					continue;
+				}
+				$l[] = array( '@type' => 'ListItem', 'position' => count( $l ) + 1, 'url' => $x['u'], 'name' => $x['n'] );
 			}
-			$d['xhList'] = array( '@type' => 'ItemList', '@id' => home_url( '/' ) . '#market', 'name' => 'ხელობა მარკეტი', 'itemListElement' => $l );
+			if ( $l ) {
+				$u           = is_product_category() ? get_term_link( get_queried_object_id(), 'product_cat' ) : home_url( is_shop() ? '/market/' : '/' );
+				$d['xhList'] = array( '@type' => 'ItemList', '@id' => $u . '#products', 'name' => is_product_category() ? single_term_title( '', false ) : 'ხელობა მარკეტი', 'itemListElement' => $l );
+			}
 			return $d;
 		}
 
@@ -189,7 +246,12 @@ if ( ! class_exists( 'XM_Site' ) ) {
 				return $c;
 			}
 			$best = null;
+			$need = false !== mb_strpos( get_the_title(), 'ვენტილ' ) ? 'XM-07' : '';
 			foreach ( self::items() as $x ) {
+				if ( $need && $need === $x['p']->get_sku() && XM_Market::stock( $x['p'] ) > 0 ) {
+					$best = $x;
+					break;
+				}
 				if ( XM_Market::stock( $x['p'] ) > 0 && ( ! $best || 'basin' === $x['w'] ) ) {
 					$best = $best && 'basin' === $best['w'] ? $best : $x;
 				}
@@ -215,7 +277,7 @@ if ( ! class_exists( 'XM_Site' ) ) {
 		}
 
 		public static function css() {
-			if ( self::ok() && ! self::woo() ) {
+			if ( self::ok() ) {
 				echo '<style id="xh-css">' . self::$css . '</style>';
 			}
 		}
@@ -254,6 +316,9 @@ if ( ! class_exists( 'XM_Site' ) ) {
 .xh-chips{display:flex;flex-wrap:wrap;gap:8px}.xh-chips a{border:1px solid var(--xl);border-radius:999px;padding:9px 15px;font-size:15px;line-height:1.3;color:var(--xi);text-decoration:none;background:#fff}.xh-chips a:hover{border-color:var(--xi);background:var(--xb)}
 .xh-says{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(290px,1fr);gap:18px;overflow-x:auto;margin:26px 0 0;padding:2px 2px 10px;scroll-snap-type:x proximity}.xh-says figure{margin:0;padding:20px 22px;border:1px solid var(--xl);border-radius:16px;background:#fff;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px}.xh-says blockquote{margin:0!important;padding:0!important;border:0!important;font-size:15px;line-height:1.6;color:#33415c;font-style:normal;background:none!important}.xh-says figcaption{margin:auto 0 0;font-size:14px;color:var(--xm);text-align:left}.xh-says figcaption b{color:var(--xi);display:block}
 .xh-inline{display:grid;grid-template-columns:132px 1fr auto;gap:20px;align-items:center;margin:34px 0;padding:14px 20px 14px 14px;border:1px solid var(--xl);border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,31,61,.07)}.xh-inline .xh-im{border-radius:12px;overflow:hidden}.xh-inline small{display:block;color:var(--xgt);font-weight:700;font-size:14px}.xh-inline strong{display:block;font-size:19px;line-height:1.35;margin:3px 0 5px}.xh-inline strong a{color:var(--xi)!important;text-decoration:none}.xh-inline span{display:block;color:var(--xm);font-size:15px;line-height:1.5}.xh-ib{display:grid;gap:10px;justify-items:center}.xh-ib b{font-size:24px;line-height:1;color:var(--xi);white-space:nowrap}
+.xh-term{max-width:820px;margin:44px 0 10px}.xh-term h2{font-size:clamp(21px,2.1vw,27px)!important;font-weight:800;color:var(--xi);margin:0 0 12px!important}.xh-term p{color:#33415c;font-size:17px;line-height:1.75;margin:0}.xh-term a{color:#1e4080;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.woocommerce ul.products li.product .product-details{display:flex;flex-direction:column}.woocommerce ul.products li.product .product-details .xm-buy-s{order:8;margin:14px 0 0!important;width:100%;box-sizing:border-box;min-height:50px}.woocommerce ul.products li.product .product-action-wrap{order:9;margin:8px 0 0!important;padding:0!important}.woocommerce ul.products li.product .product-action-wrap .button{text-transform:none!important;background:transparent!important;color:var(--xi)!important;box-shadow:inset 0 0 0 1px #b9c5d6!important;width:100%;min-height:46px;font-weight:700}.woocommerce ul.products li.product .product-action-wrap .button:hover{box-shadow:inset 0 0 0 1px var(--xi)!important;background:var(--xb)!important}.woocommerce ul.products li.product .star-rating{margin:0 0 8px!important;align-self:flex-start}.woocommerce ul.products li.product .xm-stock{margin-bottom:auto}
+@media(min-width:1000px){.woocommerce ul.products:not(:has(li.product:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:1000px){.xh-hero-t{flex-direction:column;align-items:flex-start}.xh-grid,.xh-gg{grid-template-columns:repeat(2,minmax(0,1fr))}.xh-craft{grid-template-columns:1fr}}
 @media(max-width:760px){.xh-in{width:calc(100% - 36px)}.xh-nav .xh-in{gap:12px}.xh-hero{padding:26px 0 0}.xh-hero .xh-in{width:100%}.xh-hero-t{padding:0 18px;margin-bottom:20px}.xh-cta{width:100%}.xh-cta .xh-btn{flex:1}.xh-sub{font-size:16px}.xh-stage{aspect-ratio:15/16;border-radius:0;box-shadow:none}.xh-hs{left:var(--mx);top:var(--my)}.xh-hs em{display:none}.xh-hs b{margin:0}.xh-hs span{font-size:14px;padding:7px 10px;left:15px}.xh-sec{padding:44px 0}.xh-h{flex-direction:column;gap:8px;margin-bottom:20px}.xh-trust{grid-template-columns:1fr}.xh-inline{grid-template-columns:84px 1fr;gap:14px;padding:12px}.xh-inline span{display:none}.xh-ib{grid-column:1/-1;grid-template-columns:auto 1fr;width:100%;align-items:center}.xh-ib .xh-btn{width:100%}}
 @media(max-width:600px){.xh-grid,.xh-gg{grid-template-columns:1fr}.xh-g a{display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center}.xh-g img{margin:0!important;aspect-ratio:1.2}.xh-g h3{font-size:16px!important}}
