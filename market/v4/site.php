@@ -20,7 +20,9 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			add_filter( 'the_content', array( __CLASS__, 'inline' ), 30 );
 			add_action( 'kadence_before_footer', array( __CLASS__, 'band' ) );
 			add_action( 'kadence_before_footer', array( __CLASS__, 'shop_more' ) );
+			add_action( 'kadence_before_footer', array( __CLASS__, 'foot' ), 90 );
 			add_action( 'woocommerce_after_shop_loop', array( __CLASS__, 'term_text' ), 60 );
+			add_filter( 'theme_mod_footer_html_content', function ( $v ) { return is_string( $v ) ? preg_replace( '/(©\s*)20\d\d/u', '${1}' . wp_date( 'Y' ), $v ) : $v; } );
 			add_filter( 'theme_mod_header_button_label', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'მოგვწერეთ' : 'შედი მარკეტში' ); } );
 			add_filter( 'theme_mod_header_button_link', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'https://wa.me/' . XM_Market::WA : home_url( '/market/' ) ); } );
 			add_filter( 'theme_mod_header_button_target', function ( $v ) { return XM_Site::craft() ? $v : XM_Site::store(); } );
@@ -162,6 +164,30 @@ if ( ! class_exists( 'XM_Site' ) ) {
 				echo self::guides( 3 ); // phpcs:ignore
 			}
 		}
+		/* ქვედა ბმულები ყველა გვერდზე */
+		public static function foot() {
+			if ( ! self::ok() ) {
+				return;
+			}
+			$m  = home_url( '/market/' );
+			$li = function ( $u, $t, $x = '' ) {
+				return '<li><a href="' . esc_url( $u ) . '"' . $x . '>' . esc_html( $t ) . '</a></li>';
+			};
+			$a = $li( $m, 'ონკანები და შემრევები' );
+			foreach ( XM_Market::cats() as $t ) {
+				$a .= $li( get_term_link( $t ), $t->name );
+			}
+			foreach ( self::items() as $x ) {
+				$a .= $li( $x['u'], $x['n'] );
+			}
+			$b = '';
+			foreach ( self::posts( 5 ) as $x ) {
+				$b .= $li( get_permalink( $x ), strtok( get_the_title( $x ), ':' ) );
+			}
+			$c  = $li( get_permalink( 118 ), 'ხელოსნის მოძიება' ) . $li( get_permalink( 353 ), 'TOP ხელოსნები' ) . $li( get_permalink( 346 ), 'რემონტის კალკულატორი' ) . $li( 'https://xeloba.ge/job-request/create', 'განაცხადი უფასოდ' );
+			$d  = $li( 'https://wa.me/' . XM_Market::WA, 'WhatsApp', ' target="_blank" rel="noopener"' ) . $li( get_permalink( 116 ), 'კონტაქტი' ) . $li( get_permalink( 64 ), 'ჩვენს შესახებ' );
+			echo '<div class="xh-foot"><nav class="xh-in" aria-label="ქვედა ბმულები"><div><strong>მარკეტი</strong><ul>' . $a . '</ul></div><div><strong>რჩევები</strong><ul>' . $b . '</ul></div><div><strong>ხელოსნები</strong><ul>' . $c . '</ul></div><div><strong>დაგვიკავშირდით</strong><ul>' . $d . '</ul></div></nav></div>'; // phpcs:ignore
+		}
 		/* კატეგორიის აღწერა პროდუქტების ქვემოთ */
 		public static function term_text() {
 			if ( is_product_taxonomy() && ! is_paged() ) {
@@ -283,7 +309,7 @@ if ( ! class_exists( 'XM_Site' ) ) {
 		}
 		public static $css = <<<'CSS'
 :root{--xi:#0f1f3d;--xg:#e8b84b;--xgt:#8a5e0d;--xl:#dbe3ee;--xm:#52607a;--xb:#f1f5f9}
-.xh-in{width:min(100% - 48px,1290px);margin:0 auto;box-sizing:border-box}
+.xh-in{width:min(100% - 48px,1242px);margin:0 auto;box-sizing:border-box}
 .xh-nav{background:#fff;border-bottom:1px solid var(--xl);font-size:15px}.xh-nav .xh-in{display:flex;align-items:center;gap:22px;min-height:56px}.xh-nav a{color:var(--xi);text-decoration:none}.xh-nav .xh-brand{font-weight:800;font-size:18px}
 .xh-nav nav{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}.xh-nav nav::-webkit-scrollbar{display:none}.xh-nav nav a{padding:8px 12px;border-radius:999px;color:var(--xm);white-space:nowrap}.xh-nav nav a:hover{background:var(--xb);color:var(--xi)}.xh-nav .xh-cart{font-weight:600;padding:8px 0}
 .xh-nav a:focus-visible,.xh-btn:focus-visible,.xh-h a:focus-visible,.xh-card a:focus-visible,.xh-g a:focus-visible,.xh-faq summary:focus-visible{outline:3px solid #c8952a;outline-offset:2px;border-radius:8px}
@@ -316,12 +342,14 @@ if ( ! class_exists( 'XM_Site' ) ) {
 .xh-chips{display:flex;flex-wrap:wrap;gap:8px}.xh-chips a{border:1px solid var(--xl);border-radius:999px;padding:9px 15px;font-size:15px;line-height:1.3;color:var(--xi);text-decoration:none;background:#fff}.xh-chips a:hover{border-color:var(--xi);background:var(--xb)}
 .xh-says{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(290px,1fr);gap:18px;overflow-x:auto;margin:26px 0 0;padding:2px 2px 10px;scroll-snap-type:x proximity}.xh-says figure{margin:0;padding:20px 22px;border:1px solid var(--xl);border-radius:16px;background:#fff;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px}.xh-says blockquote{margin:0!important;padding:0!important;border:0!important;font-size:15px;line-height:1.6;color:#33415c;font-style:normal;background:none!important}.xh-says figcaption{margin:auto 0 0;font-size:14px;color:var(--xm);text-align:left}.xh-says figcaption b{color:var(--xi);display:block}
 .xh-inline{display:grid;grid-template-columns:132px 1fr auto;gap:20px;align-items:center;margin:34px 0;padding:14px 20px 14px 14px;border:1px solid var(--xl);border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,31,61,.07)}.xh-inline .xh-im{border-radius:12px;overflow:hidden}.xh-inline small{display:block;color:var(--xgt);font-weight:700;font-size:14px}.xh-inline strong{display:block;font-size:19px;line-height:1.35;margin:3px 0 5px}.xh-inline strong a{color:var(--xi)!important;text-decoration:none}.xh-inline span{display:block;color:var(--xm);font-size:15px;line-height:1.5}.xh-ib{display:grid;gap:10px;justify-items:center}.xh-ib b{font-size:24px;line-height:1;color:var(--xi);white-space:nowrap}
+.xh-foot{background:#0f1f3d;padding:46px 0 26px;border-bottom:1px solid rgba(255,255,255,.12)}.xh-foot nav{display:grid;grid-template-columns:1.5fr 1.5fr 1fr 1fr;gap:28px 36px}.xh-foot strong{display:block;color:#fff;font-size:17px;font-weight:800;margin:0 0 10px}.xh-foot ul{list-style:none!important;margin:0!important;padding:0!important}.xh-foot li{margin:0;padding:0}.xh-foot a{display:inline-block;padding:6px 0;color:#c9d5e8!important;font-size:15px;line-height:1.4;text-decoration:none}.xh-foot a:hover,.xh-foot a:focus-visible{color:#fff!important;text-decoration:underline;text-underline-offset:4px}
 .xh-term{max-width:820px;margin:44px 0 10px}.xh-term h2{font-size:clamp(21px,2.1vw,27px)!important;font-weight:800;color:var(--xi);margin:0 0 12px!important}.xh-term p{color:#33415c;font-size:17px;line-height:1.75;margin:0}.xh-term a{color:#1e4080;font-weight:600;text-decoration:underline;text-underline-offset:3px}
-.woocommerce ul.products li.product .product-details{display:flex;flex-direction:column}.woocommerce ul.products li.product .product-details .xm-buy-s{order:8;margin:14px 0 0!important;width:100%;box-sizing:border-box;min-height:50px}.woocommerce ul.products li.product .product-action-wrap{order:9;margin:8px 0 0!important;padding:0!important}.woocommerce ul.products li.product .product-action-wrap .button{text-transform:none!important;background:transparent!important;color:var(--xi)!important;box-shadow:inset 0 0 0 1px #b9c5d6!important;width:100%;min-height:46px;font-weight:700}.woocommerce ul.products li.product .product-action-wrap .button:hover{box-shadow:inset 0 0 0 1px var(--xi)!important;background:var(--xb)!important}.woocommerce ul.products li.product .star-rating{margin:0 0 8px!important;align-self:flex-start}.woocommerce ul.products li.product .xm-stock{margin-bottom:auto}
+.woocommerce ul.products li.product .product-details{display:flex;flex-direction:column}.woocommerce ul.products li.product .product-details .xm-buy-s{order:8;margin:14px 0 0!important;width:100%;box-sizing:border-box;min-height:50px}.woocommerce ul.products li.product .product-action-wrap{order:9;margin:8px 0 18px!important;padding:0!important}.woocommerce ul.products li.product .product-action-wrap .button{text-transform:none!important;background:transparent!important;color:var(--xi)!important;box-shadow:inset 0 0 0 1px #b9c5d6!important;width:100%;min-height:46px;font-weight:700}.woocommerce ul.products li.product .product-action-wrap .button:hover{box-shadow:inset 0 0 0 1px var(--xi)!important;background:var(--xb)!important}.woocommerce ul.products li.product .star-rating{margin:0 0 8px!important;align-self:flex-start}.woocommerce ul.products li.product .xm-stock{margin-bottom:auto}
 @media(min-width:1000px){.woocommerce ul.products:not(:has(li.product:nth-child(4))){grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:1000px){.xh-hero-t{flex-direction:column;align-items:flex-start}.xh-grid,.xh-gg{grid-template-columns:repeat(2,minmax(0,1fr))}.xh-craft{grid-template-columns:1fr}}
 @media(max-width:760px){.xh-in{width:calc(100% - 36px)}.xh-nav .xh-in{gap:12px}.xh-hero{padding:26px 0 0}.xh-hero .xh-in{width:100%}.xh-hero-t{padding:0 18px;margin-bottom:20px}.xh-cta{width:100%}.xh-cta .xh-btn{flex:1}.xh-sub{font-size:16px}.xh-stage{aspect-ratio:15/16;border-radius:0;box-shadow:none}.xh-hs{left:var(--mx);top:var(--my)}.xh-hs em{display:none}.xh-hs b{margin:0}.xh-hs span{font-size:14px;padding:7px 10px;left:15px}.xh-sec{padding:44px 0}.xh-h{flex-direction:column;gap:8px;margin-bottom:20px}.xh-trust{grid-template-columns:1fr}.xh-inline{grid-template-columns:84px 1fr;gap:14px;padding:12px}.xh-inline span{display:none}.xh-ib{grid-column:1/-1;grid-template-columns:auto 1fr;width:100%;align-items:center}.xh-ib .xh-btn{width:100%}}
-@media(max-width:600px){.xh-grid,.xh-gg{grid-template-columns:1fr}.xh-g a{display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center}.xh-g img{margin:0!important;aspect-ratio:1.2}.xh-g h3{font-size:16px!important}}
+@media(max-width:900px){.xh-foot nav{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.xh-foot nav{grid-template-columns:1fr;gap:24px}.xh-foot a{padding:9px 0}.xh-grid,.xh-gg{grid-template-columns:1fr}.xh-g a{display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center}.xh-g img{margin:0!important;aspect-ratio:1.2}.xh-g h3{font-size:16px!important}}
 CSS;
 	}
 	XM_Site::init();
