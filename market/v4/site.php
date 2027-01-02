@@ -82,7 +82,7 @@ if ( ! class_exists( 'XM_Site' ) ) {
 		public static function hero() {
 			$r = self::room();
 			$m = home_url( '/market/' );
-			$o = '<section class="xh-hero"><div class="xh-in"><div class="xh-hero-t"><div><p class="xh-kick">ხელობა მარკეტი, თბილისი</p><h1>ონკანები და შემრევები თქვენი აბაზანისთვის</h1><p class="xh-sub">დაათვალიერეთ ყოველი მხრიდან, აირჩიეთ ფერი და იყიდეთ WhatsApp-ით. იხდით მაშინ, როცა პროდუქტს მიიღებთ.</p></div><div class="xh-cta"><a class="xh-btn" href="' . esc_url( $m ) . '">შედი მარკეტში</a><a class="xh-btn xh-ghost" href="#xh-list">ფასები</a></div></div>';
+			$o = '<section class="xh-hero"><div class="xh-in"><div class="xh-hero-t"><div><p class="xh-kick">ხელობა მარკეტი, თბილისი</p><h1>სანტექნიკა ონლაინ: ონკანები და შემრევები აბაზანისთვის</h1><p class="xh-sub">დაათვალიერეთ ყოველი მხრიდან, აირჩიეთ ფერი და იყიდეთ WhatsApp-ით. იხდით მაშინ, როცა პროდუქტს მიიღებთ.</p></div><div class="xh-cta"><a class="xh-btn" href="' . esc_url( $m ) . '">შედი მარკეტში</a><a class="xh-btn xh-ghost" href="#xh-list">ფასები</a></div></div>';
 			if ( $r ) {
 				$by = array();
 				foreach ( self::items() as $x ) {
