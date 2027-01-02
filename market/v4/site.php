@@ -1,0 +1,264 @@
+/**
+ * ხელობა: საიტი მარკეტის გარშემო.
+ *
+ * - მარკეტის ზოლი (კატეგორიები და კალათა) ყველა გვერდის თავში
+ * - ზედა ღილაკი: „შედი მარკეტში“ (ხელოსნების გვერდებზე რჩება „განაცხადი უფასოდ“)
+ * - მთავარი გვერდის ბლოკები: [xh_hero] [xh_products] [xh_guides] [xh_faq]
+ * - სტატიებში: პროდუქტის ბარათი შუაში და მარკეტის ბლოკი ბოლოში
+ * ფასი, მარაგი და ფერები ყველგან პროდუქტებიდან მოდის.
+ * გამორთვისას საიტი ძველ მდგომარეობას უბრუნდება, გარდა მენიუსი და მთავარი გვერდის ტექსტისა.
+ */
+if ( ! class_exists( 'XM_Site' ) ) {
+	class XM_Site {
+		const HOME = 163;
+		/* ხელოსნების გვერდები: ხელოსნის მოძიება, TOP ხელოსნები */
+		public static $pro = array( 118, 353 );
+
+		public static function init() {
+			add_action( 'kadence_after_header', array( __CLASS__, 'nav' ) );
+			add_action( 'wp_head', array( __CLASS__, 'css' ), 98 );
+			add_filter( 'the_content', array( __CLASS__, 'inline' ), 30 );
+			add_action( 'kadence_before_footer', array( __CLASS__, 'band' ) );
+			add_filter( 'theme_mod_header_button_label', function ( $v ) { return XM_Site::craft() ? $v : 'შედი მარკეტში'; } );
+			add_filter( 'theme_mod_header_button_link', function ( $v ) { return XM_Site::craft() ? $v : home_url( '/market/' ); } );
+			add_filter( 'theme_mod_header_button_target', function ( $v ) { return XM_Site::craft() ? $v : false; } );
+			foreach ( array( 'hero', 'products', 'guides', 'faq' ) as $s ) {
+				add_shortcode( 'xh_' . $s, array( __CLASS__, $s ) );
+			}
+			add_filter( 'rank_math/json_ld', array( __CLASS__, 'ld' ), 99, 2 );
+			foreach ( array( 'woocommerce_update_product', 'woocommerce_product_set_stock', 'woocommerce_variation_set_stock' ) as $h ) {
+				add_action( $h, array( __CLASS__, 'purge' ), 50 );
+			}
+		}
+
+		public static function ok() {
+			return class_exists( 'XM_Market' ) && class_exists( 'XM_Plus' ) && function_exists( 'wc_get_products' );
+		}
+		public static function craft() {
+			return ! is_admin() && did_action( 'wp' ) && is_page( self::$pro );
+		}
+		public static function woo() {
+			return XM_Market::on();
+		}
+		public static function purge() {
+			if ( function_exists( 'wp_cache_post_change' ) ) {
+				wp_cache_post_change( self::HOME );
+			}
+		}
+
+		public static $it = null;
+		public static function items() {
+			if ( null === self::$it ) {
+				self::$it = self::ok() ? XM_Plus::items() : array();
+			}
+			return self::$it;
+		}
+		public static function price( $x ) {
+			return (float) $x['p']->get_price() > 0 ? $x['pr'] : 'მალე';
+		}
+		public static function room() {
+			if ( ! class_exists( 'XM_Room' ) ) {
+				return null;
+			}
+			$d = XM_Room::dir();
+			$v = XM_Room::V;
+			return file_exists( $d[0] . "bath-w-$v.webp" ) ? array( $d[1] . "bath-w-$v.webp", $d[1] . "bath-m-$v.webp" ) : null;
+		}
+
+		/* ---------- მარკეტის ზოლი ---------- */
+		public static function nav() {
+			if ( ! self::ok() || self::woo() ) {
+				return;
+			}
+			$m = home_url( '/market/' );
+			echo '<div class="xh-nav"><div class="xh-in"><a class="xh-brand" href="' . esc_url( $m ) . '">მარკეტი</a><nav aria-label="მარკეტის კატეგორიები">';
+			foreach ( XM_Market::cats() as $t ) {
+				echo '<a href="' . esc_url( get_term_link( $t ) ) . '">' . esc_html( $t->name ) . '</a>';
+			}
+			echo '<a href="' . esc_url( $m ) . '#xm-room">3D აბაზანა</a></nav><a class="xh-cart" href="' . esc_url( wc_get_cart_url() ) . '">კალათა</a></div></div>';
+		}
+
+		/* ---------- მთავარი გვერდი ---------- */
+		public static function hero() {
+			$r = self::room();
+			$m = home_url( '/market/' );
+			$o = '<section class="xh-hero"><div class="xh-in"><div class="xh-hero-t"><div><p class="xh-kick">ხელობა მარკეტი, თბილისი</p><h1>ონკანები და შემრევები თქვენი აბაზანისთვის</h1><p class="xh-sub">დაათვალიერეთ ყოველი მხრიდან, აირჩიეთ ფერი და იყიდეთ WhatsApp-ით. იხდით მაშინ, როცა პროდუქტს მიიღებთ.</p></div><div class="xh-cta"><a class="xh-btn" href="' . esc_url( $m ) . '">შედი მარკეტში</a><a class="xh-btn xh-ghost" href="#xh-list">ფასები</a></div></div>';
+			if ( $r ) {
+				$by = array();
+				foreach ( self::items() as $x ) {
+					$by[ $x['p']->get_sku() ] = $x;
+				}
+				$h = '';
+				foreach ( XM_Room::$map as $sku => $q ) {
+					if ( isset( $by[ $sku ] ) ) {
+						$x  = $by[ $sku ];
+						$h .= '<a class="xh-hs" href="' . esc_url( $x['u'] ) . '" aria-label="' . esc_attr( $x['n'] . ', ' . self::price( $x ) ) . '" style="--x:' . (float) $q[2] . '%;--y:' . (float) $q[3] . '%;--mx:' . (float) $q[4] . '%;--my:' . (float) $q[5] . '%"><i></i><span><em>' . esc_html( $q[1] ) . '</em><b>' . esc_html( self::price( $x ) ) . '</b></span></a>';
+					}
+				}
+				$o .= '<div class="xh-stage"><a class="xh-pic" href="' . esc_url( $m ) . '#xm-room" aria-label="3D აბაზანის გახსნა მარკეტში"><picture><source media="(max-width:760px)" srcset="' . esc_url( $r[1] ) . '" width="900" height="961"><img src="' . esc_url( $r[0] ) . '" width="1600" height="762" alt="აბაზანა ხელობა მარკეტის ხელსაბანის შემრევებით: „გედი“ და გამოსაწევი მოდელი" fetchpriority="high" decoding="async" loading="eager"></picture></a>' . $h . '<a class="xh-3d" href="' . esc_url( $m ) . '#xm-room">მოატრიალეთ 3D-ში</a></div>';
+			}
+			return $o . '</div></section>';
+		}
+
+		public static function cards( $src, $max = 9, $not = 0, $btn = true ) {
+			$o = '';
+			$i = 0;
+			foreach ( self::items() as $x ) {
+				if ( $x['id'] === $not || $i >= $max ) {
+					continue;
+				}
+				++$i;
+				$c = '';
+				$q = 0;
+				foreach ( $x['c'] as $k ) {
+					$q += $k['q'];
+					if ( isset( XM_Market::$colors[ $k['s'] ] ) ) {
+						$c .= '<i style="background:' . esc_attr( XM_Market::$colors[ $k['s'] ] ) . '" title="' . esc_attr( $k['n'] ) . '"></i>';
+					}
+				}
+				$n  = XM_Market::stock( $x['p'] );
+				$o .= '<article class="xh-card"><a class="xh-im" href="' . esc_url( $x['u'] ) . '" tabindex="-1" aria-hidden="true">' . $x['p']->get_image( 'woocommerce_single', array( 'loading' => 'lazy', 'sizes' => '(max-width:600px) 92vw, 400px' ) ) . '</a><div class="xh-cb"><h3><a href="' . esc_url( $x['u'] ) . '">' . esc_html( $x['n'] ) . '</a></h3><p>' . esc_html( $x['d'] ) . '</p><div class="xh-row"><b>' . esc_html( self::price( $x ) ) . '</b><span class="xh-dots" aria-hidden="true">' . $c . '</span></div><small class="' . ( $n > 0 ? '' : 'no' ) . '">' . ( $n > 0 ? 'მარაგშია: ' . (int) $n . ' ცალი' : 'მალე გაყიდვაში' ) . '</small>';
+				if ( $btn && class_exists( 'XM_Buy' ) ) {
+					$o .= '<div class="xh-bt">' . XM_Buy::btn( $x['p'], $src, $n > 0 ? 'ყიდვა' : 'შემატყობინეთ', 'xm-buy-h' ) . '<a class="xh-more" href="' . esc_url( $x['u'] ) . '">დეტალურად</a></div>';
+				}
+				$o .= '</div></article>';
+			}
+			return $o;
+		}
+
+		public static function products() {
+			return '<section class="xh-sec" id="xh-list"><div class="xh-in"><div class="xh-h"><h2>რა იყიდება ახლა</h2><a href="' . esc_url( home_url( '/market/' ) ) . '">მთელი მარკეტი</a></div><div class="xh-grid">' . self::cards( 'home' ) . '</div><ul class="xh-trust"><li><b>გადახდა მიღებისას</b> ჯერ ნახავთ, მერე იხდით</li><li><b>მარაგი ჩანს</b> ყველა ფერზე, ზუსტი რაოდენობით</li><li><b>კითხვა გაქვთ?</b> WhatsApp-ში გიპასუხებთ</li></ul></div></section>';
+		}
+
+		public static function guides() {
+			$p = get_posts( array( 'numberposts' => 6, 'post_status' => 'publish' ) );
+			$o = '';
+			foreach ( $p as $i => $x ) {
+				$o .= '<article class="xh-g"><a href="' . esc_url( get_permalink( $x ) ) . '">' . get_the_post_thumbnail( $x, 'medium_large', array( 'loading' => 'lazy', 'alt' => '' ) ) . '<h3>' . esc_html( get_the_title( $x ) ) . '</h3></a></article>';
+			}
+			$b = get_option( 'page_for_posts' );
+			return '<section class="xh-sec xh-alt"><div class="xh-in"><div class="xh-h"><h2>რჩევები, სანამ იყიდით და დააყენებთ</h2><a href="' . esc_url( get_permalink( $b ) ) . '">ყველა სტატია</a></div><div class="xh-gg">' . $o . '</div></div></section>';
+		}
+
+		public static function qa() {
+			$min = 0;
+			foreach ( self::items() as $x ) {
+				$v = (float) $x['p']->get_price();
+				if ( 'basin' === $x['w'] && $v > 0 && ( ! $min || $v < $min ) ) {
+					$min = $v;
+				}
+			}
+			$q = array(
+				array( 'როგორ ვიყიდო ონკანი ხელობა მარკეტში?', 'აირჩიეთ მოდელი და ფერი და დააჭირეთ ღილაკს „ყიდვა WhatsApp-ით“. WhatsApp მზა ტექსტით გაიხსნება, დარჩება მხოლოდ გაგზავნა. თუ WhatsApp არ გაქვთ, დაამატეთ პროდუქტი კალათაში და დატოვეთ ტელეფონი.' ),
+				array( 'როდის ვიხდი?', 'პროდუქტის მიღებისას. წინასწარ გადახდა არ არის საჭირო.' ),
+			);
+			if ( $min ) {
+				$q[] = array( 'რა ღირს ხელსაბანის შემრევი?', 'ამჟამად ხელსაბანის შემრევის ფასი ' . $min . ' ლარიდან იწყება. ზუსტი ფასი და მარაგი ყველა ფერზე პროდუქტის გვერდზე ჩანს.' );
+			}
+			$q[] = array( 'მოერგება თუ არა შემრევი ჩემს ხელსაბანს?', 'გაზომეთ ხვრელის დიამეტრი ხელსაბანზე. უმეტეს ხელსაბანს ერთი, დაახლოებით 35 მმ-იანი ხვრელი აქვს. ყველა მოდელის ზომები ფოტოებთან ერთად დევს. თუ ეჭვი გაქვთ, გამოგვიგზავნეთ ხელსაბნის ფოტო WhatsApp-ში.' );
+			$q[] = array( 'სანტექნიკოსსაც თქვენთან ვიპოვი?', 'დიახ. xeloba.ge-ზე განათავსეთ უფასო განაცხადი, ან აირჩიეთ სანტექნიკოსი პროფილებისა და ფასების მიხედვით.' );
+			return $q;
+		}
+		public static function faq() {
+			$o = '';
+			foreach ( self::qa() as $q ) {
+				$o .= '<details><summary>' . esc_html( $q[0] ) . '</summary><p>' . esc_html( $q[1] ) . '</p></details>';
+			}
+			return '<section class="xh-sec"><div class="xh-in xh-nar"><h2>ხშირი კითხვები</h2><div class="xh-faq">' . $o . '</div></div></section>';
+		}
+		public static function ld( $d, $j ) {
+			if ( ! is_front_page() || ! self::ok() ) {
+				return $d;
+			}
+			$m = array();
+			foreach ( self::qa() as $q ) {
+				$m[] = array( '@type' => 'Question', 'name' => $q[0], 'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $q[1] ) );
+			}
+			$d['xhFaq'] = array( '@type' => 'FAQPage', '@id' => home_url( '/' ) . '#faq', 'mainEntity' => $m );
+			$l = array();
+			foreach ( self::items() as $i => $x ) {
+				$l[] = array( '@type' => 'ListItem', 'position' => $i + 1, 'url' => $x['u'], 'name' => $x['n'] );
+			}
+			$d['xhList'] = array( '@type' => 'ItemList', '@id' => home_url( '/' ) . '#market', 'name' => 'ხელობა მარკეტი', 'itemListElement' => $l );
+			return $d;
+		}
+
+		/* ---------- სტატიები ---------- */
+		public static function inline( $c ) {
+			if ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() || ! self::ok() || false !== strpos( $c, 'xh-inline' ) ) {
+				return $c;
+			}
+			$best = null;
+			foreach ( self::items() as $x ) {
+				if ( XM_Market::stock( $x['p'] ) > 0 && ( ! $best || 'basin' === $x['w'] ) ) {
+					$best = $best && 'basin' === $best['w'] ? $best : $x;
+				}
+			}
+			if ( ! $best ) {
+				return $c;
+			}
+			$b = '<aside class="xh-inline"><a class="xh-im" href="' . esc_url( $best['u'] ) . '" tabindex="-1" aria-hidden="true">' . $best['p']->get_image( 'woocommerce_thumbnail', array( 'loading' => 'lazy' ) ) . '</a><div><small>ხელობა მარკეტი</small><strong><a href="' . esc_url( $best['u'] ) . '">' . esc_html( $best['n'] ) . '</a></strong><span>' . esc_html( $best['d'] ) . '</span></div><div class="xh-ib"><b>' . esc_html( self::price( $best ) ) . '</b><a class="xh-btn" href="' . esc_url( $best['u'] ) . '">ნახვა</a></div></aside>';
+			$k = preg_split( '/(?=<h2[\s>])/i', $c );
+			if ( count( $k ) > 3 ) {
+				$k[2] = rtrim( $k[2] ) . $b;
+				return implode( '', $k );
+			}
+			return $c . $b;
+		}
+
+		/* მარკეტის ბლოკი ქვედა ნაწილის წინ: ყველგან, გარდა მაღაზიისა და მთავარი გვერდისა */
+		public static function band() {
+			if ( ! self::ok() || self::woo() || is_front_page() ) {
+				return;
+			}
+			echo '<section class="xh-sec xh-band"><div class="xh-in"><div class="xh-h"><h2>ონკანები და შემრევები ხელობა მარკეტში</h2><a href="' . esc_url( home_url( '/market/' ) ) . '">მთელი მარკეტი</a></div><div class="xh-grid">' . self::cards( 'post', 3 ) . '</div></div></section>'; // phpcs:ignore
+		}
+
+		public static function css() {
+			if ( self::ok() && ! self::woo() ) {
+				echo '<style id="xh-css">' . self::$css . '</style>';
+			}
+		}
+		public static $css = <<<'CSS'
+:root{--xi:#0f1f3d;--xg:#e8b84b;--xgt:#8a5e0d;--xl:#dbe3ee;--xm:#52607a;--xb:#f1f5f9}
+.xh-in{width:min(100% - 48px,1290px);margin:0 auto;box-sizing:border-box}
+.xh-nav{background:#fff;border-bottom:1px solid var(--xl);font-size:15px}.xh-nav .xh-in{display:flex;align-items:center;gap:22px;min-height:56px}.xh-nav a{color:var(--xi);text-decoration:none}.xh-nav .xh-brand{font-weight:800;font-size:18px}
+.xh-nav nav{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}.xh-nav nav::-webkit-scrollbar{display:none}.xh-nav nav a{padding:8px 12px;border-radius:999px;color:var(--xm);white-space:nowrap}.xh-nav nav a:hover{background:var(--xb);color:var(--xi)}.xh-nav .xh-cart{font-weight:600;padding:8px 0}
+.xh-nav a:focus-visible,.xh-btn:focus-visible,.xh-h a:focus-visible,.xh-card a:focus-visible,.xh-g a:focus-visible,.xh-faq summary:focus-visible{outline:3px solid #c8952a;outline-offset:2px;border-radius:8px}
+.xh-hero{background:linear-gradient(135deg,#0f1f3d,#1e4080);color:#fff;padding:38px 0 46px}
+.xh-hero .xh-in{width:min(100% - 48px,1400px)}
+.xh-hero-t{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px;margin-bottom:26px}.xh-hero-t>div:first-child{max-width:780px}
+.xh-kick{margin:0 0 10px!important;color:var(--xg);font-weight:700;font-size:15px;line-height:1.4}
+.xh-hero h1{color:#fff!important;font-size:clamp(28px,3.5vw,46px)!important;line-height:1.18!important;font-weight:800;margin:0!important;text-align:left!important;text-wrap:balance;letter-spacing:0}
+.xh-sub{margin:14px 0 0!important;color:#dbe4f3;font-size:17px;line-height:1.6;max-width:40em}
+.xh-cta{display:flex;gap:12px;flex:none}
+.xh-btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border-radius:12px;background:var(--xg);color:var(--xi)!important;font-weight:800;font-size:16px;line-height:1.2;text-decoration:none!important;white-space:nowrap;box-sizing:border-box;transition:background .15s}.xh-btn:hover{background:#f3c861}
+.xh-ghost{background:transparent;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}.xh-ghost:hover{background:rgba(255,255,255,.12)}
+.xh-stage{position:relative;aspect-ratio:21/10;border-radius:22px;overflow:hidden;background:#d9d4ca;box-shadow:0 24px 60px rgba(4,10,28,.45)}
+.xh-pic,.xh-pic picture,.xh-pic img{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;max-width:none;border-radius:0}.xh-pic img{object-fit:cover}
+.xh-hs{position:absolute;left:var(--x);top:var(--y);width:0;height:0;text-decoration:none!important}.xh-hs i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;display:grid;place-items:center}.xh-hs i:before{content:"";width:14px;height:14px;border-radius:50%;background:var(--xg);border:3px solid #fff;box-shadow:0 2px 10px rgba(6,14,34,.5);box-sizing:content-box}
+.xh-hs span{position:absolute;left:18px;top:0;transform:translateY(-50%);white-space:nowrap;background:rgba(255,255,255,.95);color:var(--xi);font-size:14px;line-height:1.2;font-weight:600;padding:8px 12px;border-radius:10px;box-shadow:0 6px 18px rgba(6,14,34,.28);transition:background .2s,color .2s}.xh-hs em{font-style:normal}.xh-hs b{font-weight:800;margin-left:6px;color:var(--xgt)}.xh-hs:hover span,.xh-hs:focus-visible span{background:var(--xi);color:#fff}.xh-hs:hover b{color:var(--xg)}
+.xh-3d{position:absolute;right:16px;bottom:14px;background:rgba(15,31,61,.82);color:#fff!important;font-size:14px;font-weight:700;line-height:1.2;padding:12px 18px;border-radius:999px;text-decoration:none!important}.xh-3d:hover{background:var(--xi)}
+.xh-sec{padding:64px 0;background:#fff}.xh-alt,.xh-band{background:var(--xb)}.xh-sec h2{font-size:clamp(23px,2.5vw,32px)!important;line-height:1.25!important;font-weight:800;color:var(--xi)!important;margin:0!important;text-align:left!important;text-wrap:balance}
+.xh-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px 24px;margin:0 0 26px}.xh-h>a{color:#1e4080;font-weight:700;white-space:nowrap;text-underline-offset:4px;text-decoration:underline}
+.xh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.xh-card{background:#fff;border:1px solid var(--xl);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;transition:box-shadow .2s,border-color .2s;margin:0;padding:0}.xh-card:hover{box-shadow:0 14px 34px rgba(15,31,61,.12);border-color:#c3cfdf}
+.xh-im{display:block;background:#f1f0ec}.xh-im img{width:100%!important;aspect-ratio:1;height:auto!important;object-fit:cover;display:block;margin:0!important;border-radius:0!important}
+.xh-cb{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px;flex:1}.xh-cb h3{font-size:19px!important;line-height:1.35!important;font-weight:800;margin:0!important;text-align:left!important}.xh-cb h3 a{color:var(--xi);text-decoration:none}.xh-cb h3 a:hover{text-decoration:underline}.xh-cb p{margin:0!important;color:var(--xm);font-size:15px;line-height:1.55;text-align:left!important}
+.xh-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:auto;padding-top:4px}.xh-row b{font-size:26px;line-height:1.1;font-weight:800;color:var(--xi)}.xh-dots{display:flex;gap:7px}.xh-dots i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(15,31,61,.28)}
+.xh-cb small{display:flex;align-items:center;gap:7px;font-size:14px;color:#19703f;font-weight:600}.xh-cb small:before{content:"";width:8px;height:8px;border-radius:50%;background:#1f9d57}.xh-cb small.no{color:var(--xgt)}.xh-cb small.no:before{background:#c8952a}
+.xh-bt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.xh-bt a{min-height:48px!important;font-size:15px!important;padding:10px 12px!important}.xh-bt .xm-buy svg{width:19px;height:19px}.xh-more{display:flex;align-items:center;justify-content:center;border:1px solid #b9c5d6;border-radius:12px;color:var(--xi)!important;font-weight:700;text-decoration:none!important;box-sizing:border-box}.xh-more:hover{border-color:var(--xi);background:var(--xb)}
+.xh-trust{list-style:none!important;margin:28px 0 0!important;padding:0!important;display:grid;grid-template-columns:repeat(3,1fr);gap:14px 24px}.xh-trust li{margin:0;padding:0 0 0 30px;position:relative;color:var(--xm);font-size:15px;line-height:1.5}.xh-trust li:before{content:"";position:absolute;left:5px;top:3px;width:7px;height:13px;border:solid #1f9d57;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}.xh-trust b{display:block;color:var(--xi)}
+.xh-gg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}.xh-g{margin:0;padding:0}.xh-g a{display:block;text-decoration:none!important}.xh-g img{width:100%!important;aspect-ratio:16/10;object-fit:cover;border-radius:14px!important;display:block;margin:0 0 12px!important;height:auto!important}.xh-g h3{font-size:18px!important;line-height:1.4!important;font-weight:700;color:var(--xi)!important;margin:0!important;text-align:left!important}.xh-g a:hover h3{text-decoration:underline}
+.xh-nar{max-width:860px}.xh-faq{margin:22px 0 0;display:grid;gap:10px}.xh-faq details{border:1px solid var(--xl);border-radius:14px;background:#fff}.xh-faq summary{cursor:pointer;list-style:none;padding:17px 22px;font-weight:700;font-size:17px;line-height:1.4;color:var(--xi);display:flex;justify-content:space-between;gap:16px;align-items:center}.xh-faq summary::-webkit-details-marker{display:none}.xh-faq summary:after{content:"";width:9px;height:9px;border:solid var(--xgt);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;margin-top:-5px}.xh-faq details[open] summary:after{transform:rotate(-135deg);margin-top:5px}.xh-faq p{margin:0!important;padding:0 22px 20px;color:#33415c;font-size:16px;line-height:1.7;text-align:left!important}
+.xh-craft{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:30px 56px;align-items:start}.xh-craft p{margin:14px 0 22px!important;color:var(--xm);font-size:17px;line-height:1.65;text-align:left!important}.xh-craft .xh-cta{flex-wrap:wrap}.xh-dark{background:var(--xi)!important;color:#fff!important}.xh-dark:hover{background:#1e4080!important}.xh-line{background:transparent!important;box-shadow:inset 0 0 0 1px #b9c5d6}.xh-line:hover{background:var(--xb)!important}
+.xh-chips{display:flex;flex-wrap:wrap;gap:8px}.xh-chips a{border:1px solid var(--xl);border-radius:999px;padding:9px 15px;font-size:15px;line-height:1.3;color:var(--xi);text-decoration:none;background:#fff}.xh-chips a:hover{border-color:var(--xi);background:var(--xb)}
+.xh-says{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(290px,1fr);gap:18px;overflow-x:auto;margin:26px 0 0;padding:2px 2px 10px;scroll-snap-type:x proximity}.xh-says figure{margin:0;padding:20px 22px;border:1px solid var(--xl);border-radius:16px;background:#fff;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px}.xh-says blockquote{margin:0!important;padding:0!important;border:0!important;font-size:15px;line-height:1.6;color:#33415c;font-style:normal;background:none!important}.xh-says figcaption{margin:auto 0 0;font-size:14px;color:var(--xm);text-align:left}.xh-says figcaption b{color:var(--xi);display:block}
+.xh-inline{display:grid;grid-template-columns:132px 1fr auto;gap:20px;align-items:center;margin:34px 0;padding:14px 20px 14px 14px;border:1px solid var(--xl);border-radius:18px;background:#fff;box-shadow:0 8px 24px rgba(15,31,61,.07)}.xh-inline .xh-im{border-radius:12px;overflow:hidden}.xh-inline small{display:block;color:var(--xgt);font-weight:700;font-size:14px}.xh-inline strong{display:block;font-size:19px;line-height:1.35;margin:3px 0 5px}.xh-inline strong a{color:var(--xi)!important;text-decoration:none}.xh-inline span{display:block;color:var(--xm);font-size:15px;line-height:1.5}.xh-ib{display:grid;gap:10px;justify-items:center}.xh-ib b{font-size:24px;line-height:1;color:var(--xi);white-space:nowrap}
+@media(max-width:1000px){.xh-hero-t{flex-direction:column;align-items:flex-start}.xh-grid,.xh-gg{grid-template-columns:repeat(2,minmax(0,1fr))}.xh-craft{grid-template-columns:1fr}}
+@media(max-width:760px){.xh-in{width:calc(100% - 36px)}.xh-nav .xh-in{gap:12px}.xh-hero{padding:26px 0 0}.xh-hero .xh-in{width:100%}.xh-hero-t{padding:0 18px;margin-bottom:20px}.xh-cta{width:100%}.xh-cta .xh-btn{flex:1}.xh-sub{font-size:16px}.xh-stage{aspect-ratio:15/16;border-radius:0;box-shadow:none}.xh-hs{left:var(--mx);top:var(--my)}.xh-hs em{display:none}.xh-hs b{margin:0}.xh-hs span{font-size:14px;padding:7px 10px;left:15px}.xh-sec{padding:44px 0}.xh-h{flex-direction:column;gap:8px;margin-bottom:20px}.xh-trust{grid-template-columns:1fr}.xh-inline{grid-template-columns:84px 1fr;gap:14px;padding:12px}.xh-inline span{display:none}.xh-ib{grid-column:1/-1;grid-template-columns:auto 1fr;width:100%;align-items:center}.xh-ib .xh-btn{width:100%}}
+@media(max-width:600px){.xh-grid,.xh-gg{grid-template-columns:1fr}.xh-g a{display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center}.xh-g img{margin:0!important;aspect-ratio:1.2}.xh-g h3{font-size:16px!important}}
+CSS;
+	}
+	XM_Site::init();
+}
