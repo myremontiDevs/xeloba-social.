@@ -26,6 +26,9 @@ if ( ! class_exists( 'XM_Site' ) ) {
 			add_filter( 'theme_mod_header_button_label', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'მოგვწერეთ' : 'შედი მარკეტში' ); } );
 			add_filter( 'theme_mod_header_button_link', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'https://wa.me/' . XM_Market::WA : home_url( '/market/' ) ); } );
 			add_filter( 'theme_mod_header_button_target', function ( $v ) { return XM_Site::craft() ? $v : XM_Site::store(); } );
+			add_filter( 'theme_mod_mobile_button_label', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'მოგვწერეთ' : 'შედი მარკეტში' ); } );
+			add_filter( 'theme_mod_mobile_button_link', function ( $v ) { return XM_Site::craft() ? $v : ( XM_Site::store() ? 'https://wa.me/' . XM_Market::WA : home_url( '/market/' ) ); } );
+			add_filter( 'theme_mod_mobile_button_target', function ( $v ) { return XM_Site::craft() ? $v : XM_Site::store(); } );
 			foreach ( array( 'hero', 'products', 'guides', 'faq' ) as $s ) {
 				add_shortcode( 'xh_' . $s, array( __CLASS__, $s ) );
 			}
